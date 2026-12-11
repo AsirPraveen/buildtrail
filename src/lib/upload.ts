@@ -1,6 +1,7 @@
 "use client";
 
 import type { MediaItem } from "@/content/types";
+import { driveId, driveImage, driveLink } from "@/lib/media";
 
 // Photo and clip uploads straight from the browser to Cloudinary (unsigned preset, no backend).
 const CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD;
@@ -86,24 +87,43 @@ export async function uploadClip(file: File, folder: string, onProgress?: (pct: 
   return { id: uid(), type: "video", src: data.public_id, width: data.width, height: data.height, caption: "", clip: [0, end] };
 }
 
-/** Add a photo or clip by URL; reads its real size. */
-export async function mediaFromUrl(url: string): Promise<MediaItem> {
-  const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(url);
-  if (isVideo) {
+/**
+ * Add a photo or video by link; reads its real size. Google Drive share links work when the file
+ * is shared as "Anyone with the link" (see lib/media.ts); a Drive link doesn't say whether it's a
+ * photo or a video, so the caller says which.
+ */
+export async function mediaFromUrl(url: string, kind: "photo" | "video" = "photo"): Promise<MediaItem> {
+  const loadImage = async (src: string, fail: string) => {
+    const im = new Image();
+    im.src = src;
+    await im.decode().catch(() => {
+      throw new Error(fail);
+    });
+    return { width: im.naturalWidth, height: im.naturalHeight };
+  };
+
+  const drive = driveId(url);
+  if (drive) {
+    // Google's image server answers for both photos and videos (a thumbnail), and only if shared.
+    const size = await loadImage(
+      driveImage(drive, 1600),
+      "Couldn't open that Drive file. In Drive, set Share → General access to \"Anyone with the link\" and try again.",
+    );
+    return { id: uid(), type: kind, src: driveLink(drive), ...size, caption: "" };
+  }
+
+  if (!/^https?:\/\//.test(url)) throw new Error("That doesn't look like a link — it should start with https://");
+  if (kind === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(url)) {
     const v = document.createElement("video");
     v.preload = "metadata";
     v.src = url;
     await new Promise<void>((res, rej) => {
       v.onloadedmetadata = () => res();
-      v.onerror = () => rej(new Error("Couldn't load that video URL"));
+      v.onerror = () => rej(new Error("Couldn't play that video link. Use a Google Drive link or a direct .mp4 link."));
     });
     const end = Math.min(3, Math.max(1, Math.floor(v.duration || 3)));
     return { id: uid(), type: "video", src: url, width: v.videoWidth, height: v.videoHeight, caption: "", clip: [0, end] };
   }
-  const im = new Image();
-  im.src = url;
-  await im.decode().catch(() => {
-    throw new Error("Couldn't load that image URL");
-  });
-  return { id: uid(), type: "photo", src: url, width: im.naturalWidth, height: im.naturalHeight, caption: "" };
+  const size = await loadImage(url, "Couldn't load that image link. Use a Google Drive link or a direct link to the image.");
+  return { id: uid(), type: "photo", src: url, ...size, caption: "" };
 }

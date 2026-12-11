@@ -41,7 +41,12 @@ Edits show on client pages immediately; no redeploy needed.
 
 ## 5. Photo and clip uploads from the phone (optional)
 
-Without this, photos and clips can still be added by link. To upload straight from the phone:
+Without this, add photos and videos by link. **Google Drive works**: upload to Drive, set Share →
+General access to *Anyone with the link*, copy the link, and use **+ Photo link** or **+ Video link**
+in a stage (several links can be pasted at once). Drive photos show like uploaded ones; Drive
+videos show their thumbnail and play in Drive's player when tapped (they can't loop silently).
+
+To upload straight from the phone instead:
 
 1. Create a free account at https://cloudinary.com.
 2. Settings → Upload → *Add upload preset* → Signing mode **Unsigned**, folder `buildtrail`

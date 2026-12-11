@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MediaItem } from "@/content/types";
-import { isUrl, photoSrcSet, photoUrl, videoPoster, videoUrl } from "@/lib/media";
+import { driveId, drivePlayer, isUrl, photoSrcSet, photoUrl, videoPoster, videoUrl } from "@/lib/media";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
 /** A photo that fills its box; lazy, responsive. */
@@ -25,11 +25,52 @@ export function Photo({ m, sizes = "100vw", className = "", eager }: { m: MediaI
 }
 
 /**
+ * A Google Drive video. Drive only plays its videos in its own player, so in a stage this is the
+ * video's thumbnail with a play button (tapping opens the viewer), and in the viewer (controls)
+ * it's Drive's player.
+ */
+function DriveVideo({ m, id, controls, small }: { m: MediaItem; id: string; controls: boolean; small: boolean }) {
+  if (controls)
+    return (
+      <iframe
+        src={drivePlayer(id)}
+        title={m.caption || "Site video"}
+        allow="autoplay; fullscreen"
+        allowFullScreen
+        className="h-full w-full rounded-lg border-0 bg-black"
+      />
+    );
+  return (
+    <div className="relative h-full w-full">
+      <Photo m={m} sizes={small ? "210px" : "(min-width:1024px) 640px, 100vw"} />
+      <span className="pointer-events-none absolute inset-0 bg-ink/10" />
+      <span
+        className={`pointer-events-none absolute inset-0 m-auto flex items-center justify-center rounded-full bg-white/90 text-ink shadow-lg ${small ? "h-8 w-8" : "h-14 w-14"}`}
+        aria-hidden
+      >
+        <svg viewBox="0 0 24 24" className={`ml-0.5 fill-current ${small ? "h-3.5 w-3.5" : "h-6 w-6"}`}>
+          <path d="M7 4.5v15l13-7.5z" />
+        </svg>
+      </span>
+      {!small && (
+        <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-ink/70 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-white">Video</span>
+      )}
+    </div>
+  );
+}
+
+/**
  * A short silent clip that loops while it is on screen. It doesn't load until it's near the
  * viewport, so a phone only downloads the clips the visitor actually scrolls to.
  * URL clips loop their `clip` range in the browser; Cloudinary clips arrive already trimmed.
  */
-export function Clip({ m, className = "", controls = false, small = false }: { m: MediaItem; className?: string; controls?: boolean; small?: boolean }) {
+export function Clip(props: { m: MediaItem; className?: string; controls?: boolean; small?: boolean }) {
+  const drive = driveId(props.m.src);
+  if (drive) return <DriveVideo m={props.m} id={drive} controls={!!props.controls} small={!!props.small} />;
+  return <LoopingClip {...props} />;
+}
+
+function LoopingClip({ m, className = "", controls = false, small = false }: { m: MediaItem; className?: string; controls?: boolean; small?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const reduced = useReducedMotion();
   const [src, setSrc] = useState<string | undefined>(undefined);

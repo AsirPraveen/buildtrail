@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { MediaItem } from "@/content/types";
-import { photoUrl, videoPoster } from "@/lib/media";
+import { isDrive, photoUrl, videoPoster } from "@/lib/media";
 import { mediaFromUrl, photoUploadsEnabled, uploadClip, uploadPhoto, videoUploadsEnabled } from "@/lib/upload";
 import { Button, useToast } from "./ui";
 
@@ -36,6 +36,17 @@ export default function MediaEditor({ value, onChange, folder, onCover }: Props)
     }
   };
 
+  // Several links can be pasted at once (one per line, or separated by spaces).
+  const addLinks = (kind: "photo" | "video") => {
+    const text = window.prompt(
+      kind === "photo"
+        ? "Paste photo links — Google Drive links (shared as “Anyone with the link”) or direct image links. Several at once is fine."
+        : "Paste video links — Google Drive links (shared as “Anyone with the link”) or direct .mp4 links. Several at once is fine.",
+    );
+    const urls = (text ?? "").split(/[\s,]+/).filter(Boolean);
+    if (urls.length) add(() => Promise.all(urls.map((u) => mediaFromUrl(u, kind))), "url");
+  };
+
   return (
     <div>
       {value.length > 0 && (
@@ -49,7 +60,7 @@ export default function MediaEditor({ value, onChange, folder, onCover }: Props)
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={m.type === "video" ? videoPoster(m, 480) : photoUrl(m, 480)} alt="" className="h-full w-full object-cover" />
                 )}
-                <span className="absolute left-2 top-2 rounded-full bg-ink/75 px-2 py-0.5 font-mono text-[10px] uppercase text-white">{m.type === "video" ? "clip" : "photo"}</span>
+                <span className="absolute left-2 top-2 rounded-full bg-ink/75 px-2 py-0.5 font-mono text-[10px] uppercase text-white">{m.type === "video" ? (isDrive(m) ? "video" : "clip") : "photo"}</span>
                 {i === 0 && <span className="absolute right-2 top-2 rounded-full bg-amber px-2 py-0.5 text-[10px] font-semibold text-ink">Lead</span>}
               </div>
               <div className="space-y-2 p-3">
@@ -60,7 +71,8 @@ export default function MediaEditor({ value, onChange, folder, onCover }: Props)
                   onChange={(e) => update(m.id, { caption: e.target.value })}
                   className="w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-sm focus:border-blueprint focus:outline-none"
                 />
-                {m.type === "video" && (
+                {m.type === "video" && isDrive(m) && <p className="text-xs text-muted">Google Drive video — plays in Drive&apos;s player when opened.</p>}
+                {m.type === "video" && !isDrive(m) && (
                   <div className="flex items-center gap-2 text-xs text-muted">
                     <span>Loop from</span>
                     <input
@@ -131,24 +143,28 @@ export default function MediaEditor({ value, onChange, folder, onCover }: Props)
             if (f) add(() => uploadClip(f, folder, (pct) => setBusy(`clip ${pct}%`)), "clip");
           }}
         />
-        <Button kind="ghost" disabled={!!busy || !photoUploadsEnabled} onClick={() => photoInput.current?.click()}>
-          {busy === "photo" ? "Uploading…" : "+ Photos"}
+        {photoUploadsEnabled && (
+          <Button kind="ghost" disabled={!!busy} onClick={() => photoInput.current?.click()}>
+            {busy === "photo" ? "Uploading…" : "+ Upload photos"}
+          </Button>
+        )}
+        {videoUploadsEnabled && (
+          <Button kind="ghost" disabled={!!busy} onClick={() => clipInput.current?.click()}>
+            {busy?.startsWith("clip") ? `Uploading ${busy.slice(5)}` : "+ Upload clip"}
+          </Button>
+        )}
+        <Button kind="ghost" disabled={!!busy} onClick={() => addLinks("photo")}>
+          {busy === "url" ? "Checking…" : "+ Photo link"}
         </Button>
-        <Button kind="ghost" disabled={!!busy || !videoUploadsEnabled} onClick={() => clipInput.current?.click()}>
-          {busy?.startsWith("clip") ? `Uploading ${busy.slice(5)}` : "+ Clip"}
-        </Button>
-        <Button
-          kind="ghost"
-          disabled={!!busy}
-          onClick={() => {
-            const url = window.prompt("Paste a photo or video link (https://…)");
-            if (url?.trim()) add(() => mediaFromUrl(url.trim()), "url");
-          }}
-        >
-          {busy === "url" ? "Checking…" : "+ From link"}
+        <Button kind="ghost" disabled={!!busy} onClick={() => addLinks("video")}>
+          + Video link
         </Button>
       </div>
-      {!videoUploadsEnabled && <p className="mt-2 text-xs text-muted">Uploads from the phone aren&apos;t switched on yet — add photos and clips by link for now.</p>}
+      {!videoUploadsEnabled && (
+        <p className="mt-2 text-xs text-muted">
+          Upload to Google Drive, set Share → General access to <span className="font-medium text-ink-2">Anyone with the link</span>, then copy the link and paste it here.
+        </p>
+      )}
     </div>
   );
 }
