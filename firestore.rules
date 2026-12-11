@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// BuildTrail security. There is no backend: these rules are the whole server.
+// - Anyone may read the company profile.
+// - A project can be opened only by its exact secret ID (the link, or a hash of link + PIN);
+//   listing projects is admin-only, so nobody can browse other clients' projects.
+// - Only the engineer (admin) can create or change anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // >>> The engineer's Google account email(s), lowercase. <<<
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['asir3praveen@gmail.com'];
+    }
+
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /projects/{id} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
+  }
+}

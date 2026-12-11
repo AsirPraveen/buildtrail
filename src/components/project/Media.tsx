@@ -1,0 +1,116 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { MediaItem } from "@/content/types";
+import { isUrl, photoSrcSet, photoUrl, videoPoster, videoUrl } from "@/lib/media";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+
+/** A photo that fills its box; lazy, responsive. */
+export function Photo({ m, sizes = "100vw", className = "", eager }: { m: MediaItem; sizes?: string; className?: string; eager?: boolean }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={photoUrl(m, 1200)}
+      srcSet={photoSrcSet(m)}
+      sizes={sizes}
+      alt={m.caption || "Site photo"}
+      width={m.width}
+      height={m.height}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      className={`h-full w-full object-cover ${className}`}
+      draggable={false}
+    />
+  );
+}
+
+/**
+ * A short silent clip that loops while it is on screen. It doesn't load until it's near the
+ * viewport, so a phone only downloads the clips the visitor actually scrolls to.
+ * URL clips loop their `clip` range in the browser; Cloudinary clips arrive already trimmed.
+ */
+export function Clip({ m, className = "", controls = false }: { m: MediaItem; className?: string; controls?: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const reduced = useReducedMotion();
+  const [src, setSrc] = useState<string | undefined>(undefined);
+  const [playing, setPlaying] = useState(false);
+  const visible = useRef(false);
+  const range = isUrl(m.src) ? m.clip : undefined; // server-trimmed clips start at 0
+
+  // Load when near the screen; play only while mostly visible.
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && setSrc(range ? `${videoUrl(m)}#t=${range[0]}` : videoUrl(m)), { rootMargin: "400px 0px" });
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        visible.current = e.isIntersecting;
+        // Before the source is attached play() does nothing; onCanPlay below starts it instead.
+        if (e.isIntersecting && !reduced) {
+          if (v.currentSrc) v.play().catch(() => {});
+        } else v.pause();
+      },
+      { threshold: 0.5 },
+    );
+    near.observe(v);
+    seen.observe(v);
+    return () => {
+      near.disconnect();
+      seen.disconnect();
+    };
+  }, [m, reduced, range]);
+
+  return (
+    <div className={`relative h-full w-full ${className}`}>
+      <video
+        ref={ref}
+        src={src}
+        poster={videoPoster(m)}
+        muted
+        playsInline
+        loop={!range}
+        preload={src ? "metadata" : "none"}
+        controls={controls}
+        aria-label={m.caption || "Site clip"}
+        className="h-full w-full bg-ink object-cover"
+        onLoadedMetadata={(e) => {
+          if (range) e.currentTarget.currentTime = range[0];
+        }}
+        onCanPlay={(e) => {
+          if (visible.current && !reduced && e.currentTarget.paused && !controls) e.currentTarget.play().catch(() => {});
+        }}
+        onTimeUpdate={(e) => {
+          if (range && e.currentTarget.currentTime >= range[1]) e.currentTarget.currentTime = range[0];
+        }}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
+      {!controls && (
+        <span className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-ink/70 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-white">
+          <span className={`h-1.5 w-1.5 rounded-full ${playing ? "bg-amber" : "bg-white/60"}`} />
+          {range ? `${Math.round(range[1] - range[0])} s clip` : "Clip"}
+        </span>
+      )}
+      {reduced && !playing && !controls && (
+        <button
+          type="button"
+          aria-label="Play clip"
+          onClick={() => {
+            setSrc(videoUrl(m));
+            requestAnimationFrame(() => ref.current?.play().catch(() => {}));
+          }}
+          className="absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-ink shadow"
+        >
+          <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 fill-current" aria-hidden>
+            <path d="M7 4.5v15l13-7.5z" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Either kind, filling its box. */
+export function MediaBox({ m, sizes, eager }: { m: MediaItem; sizes?: string; eager?: boolean }) {
+  return m.type === "video" ? <Clip m={m} /> : <Photo m={m} sizes={sizes} eager={eager} />;
+}

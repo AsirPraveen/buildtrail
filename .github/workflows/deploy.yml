@@ -1,0 +1,61 @@
+name: Deploy
+
+# Builds the site and deploys it, plus the Firestore security rules, to Firebase Hosting.
+# Project pages read Firestore live in the browser, so edits in the admin need no redeploy —
+# this only runs when the code changes.
+# Setup: SETUP.md, "Deploy from GitHub" (repository variables + the FIREBASE_SERVICE_ACCOUNT secret).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      # Public web config (repository Variables) — safe to expose, security comes from the rules.
+      NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+      NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+      NEXT_PUBLIC_ADMIN_EMAILS: ${{ vars.NEXT_PUBLIC_ADMIN_EMAILS }}
+      NEXT_PUBLIC_CLOUDINARY_CLOUD: ${{ vars.NEXT_PUBLIC_CLOUDINARY_CLOUD }}
+      NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET: ${{ vars.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      # Until it's set up, skip with a warning instead of failing every push.
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$NEXT_PUBLIC_FIREBASE_PROJECT_ID" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::warning::Deploy skipped: set the NEXT_PUBLIC_FIREBASE_* repository variables and the FIREBASE_SERVICE_ACCOUNT secret (SETUP.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.cfg.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.cfg.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - if: steps.cfg.outputs.ready == 'true'
+        run: npm ci
+      - if: steps.cfg.outputs.ready == 'true'
+        run: npm run build
+      - name: Deploy hosting and security rules
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          node node_modules/firebase-tools/lib/bin/firebase.js deploy \
+            --only hosting,firestore:rules \
+            --project "$NEXT_PUBLIC_FIREBASE_PROJECT_ID" \
+            --non-interactive --force
+          rm -f "$RUNNER_TEMP/sa.json"
