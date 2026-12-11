@@ -3,9 +3,21 @@
 import type { BuildingPart, MediaItem, Measurement, Stage, StageStatus } from "@/content/types";
 import { fmtDate, today } from "@/lib/format";
 import MediaEditor from "./MediaEditor";
-import { Area, Field, Select, Text } from "./ui";
+import { Area, Field, Text } from "./ui";
 
-const PARTS: readonly BuildingPart[] = ["site", "excavation", "footing", "plinth", "columns", "walls", "lintel", "slab", "upper", "roof", "finishes"];
+const PARTS: { v: BuildingPart; label: string }[] = [
+  { v: "site", label: "Site & ground level" },
+  { v: "excavation", label: "Excavation" },
+  { v: "footing", label: "Footings" },
+  { v: "plinth", label: "Plinth & basement" },
+  { v: "columns", label: "Columns" },
+  { v: "walls", label: "Ground floor walls" },
+  { v: "lintel", label: "Lintel & sunshade" },
+  { v: "slab", label: "Roof slab & beams" },
+  { v: "upper", label: "First floor" },
+  { v: "roof", label: "First floor roof & parapet" },
+  { v: "finishes", label: "Finishes" },
+];
 const STATUSES: { v: StageStatus; label: string; cls: string }[] = [
   { v: "upcoming", label: "Upcoming", cls: "bg-ink text-white" },
   { v: "in-progress", label: "In progress", cls: "bg-amber text-ink" },
@@ -70,9 +82,17 @@ export default function StageEditor({ stage: s, index, count, open, folder, onTo
 
       {open && (
         <div className="space-y-6 border-t border-line p-4 md:p-5">
-          <div className="grid gap-5 sm:grid-cols-[1fr_180px]">
+          <div className="grid gap-5 sm:grid-cols-[1fr_220px]">
             <Text label="Stage name" value={s.name} onChange={(name) => set({ name })} />
-            <Select label="Drawing part" hint="Highlighted in the section view" value={s.part ?? "finishes"} options={PARTS} onChange={(part) => set({ part })} />
+            <Field label="Drawing part" hint="Lights up in the section view">
+              <select value={s.part ?? "finishes"} onChange={(e) => set({ part: e.target.value as BuildingPart })} className={dateInput}>
+                {PARTS.map((x) => (
+                  <option key={x.v} value={x.v}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
 
           <Field group label="Status">
@@ -84,7 +104,7 @@ export default function StageEditor({ stage: s, index, count, open, folder, onTo
                   role="radio"
                   aria-checked={s.status === x.v}
                   onClick={() => setStatus(x.v)}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium transition ${s.status === x.v ? x.cls : "text-ink-2 hover:bg-card"}`}
+                  className={`flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-medium transition sm:px-3 sm:text-sm ${s.status === x.v ? x.cls : "text-ink-2 hover:bg-card"}`}
                 >
                   {x.label}
                 </button>
@@ -110,12 +130,12 @@ export default function StageEditor({ stage: s, index, count, open, folder, onTo
           <Field group label="Measurements" hint="Leave a value empty to hide it. Readings marked ◆ also size the section drawing (use m or mm).">
             <div className="space-y-2">
               {s.measurements.map((m, i) => (
-                <div key={i} className="grid grid-cols-[1fr_90px_70px_auto] items-center gap-2 sm:grid-cols-[1fr_140px_90px_auto]">
+                <div key={i} className="grid grid-cols-[1fr_88px_auto] items-center gap-2 rounded-xl border border-line bg-paper p-2 sm:grid-cols-[1fr_140px_90px_auto] sm:border-0 sm:bg-transparent sm:p-0">
                   <input
                     aria-label="Measurement name"
                     value={m.label}
                     onChange={(e) => setM(i, { label: e.target.value })}
-                    className={`${dateInput} ${m.key ? "border-blueprint/40" : ""}`}
+                    className={`${dateInput} col-span-3 sm:col-span-1 ${m.key ? "border-blueprint/40" : ""}`}
                   />
                   <input aria-label={`${m.label} value`} value={m.value} placeholder="—" onChange={(e) => setM(i, { value: e.target.value })} className={`${dateInput} font-mono`} />
                   <input aria-label={`${m.label} unit`} value={m.unit ?? ""} placeholder="unit" onChange={(e) => setM(i, { unit: e.target.value })} className={dateInput} />

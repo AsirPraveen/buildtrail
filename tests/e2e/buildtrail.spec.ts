@@ -34,10 +34,13 @@ test.beforeEach(async () => {
   await resetDb();
 });
 
-test("landing page and demo project render", async ({ page }) => {
+test("home page, projects and the sample record", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("into the ground");
-  await page.getByRole("link", { name: "Open the demo project →" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Every stage on record");
+  await expect(page.locator("#projects").getByText("Sample project")).toBeVisible();
+  await page.getByRole("link", { name: "See our projects" }).click();
+  await expect(page).toHaveURL(/\/portfolio\/$/);
+  await page.goto("/demo/");
   await expect(page.getByRole("heading", { name: "G+1 Residence" })).toBeVisible();
   await expect(page.locator("[data-stage]")).toHaveCount(16);
   await expect(page.getByRole("img", { name: /Section drawing of G\+1 Residence/ })).toBeVisible();
@@ -85,11 +88,13 @@ test("admin: create a project, update a stage, add a PIN", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await page.getByRole("button", { name: "+ New project" }).click();
 
-  await expect(page.getByText("Client link")).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Stages/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Details" }).click();
   await page.getByLabel("Project name", { exact: true }).fill("Selvam House");
   await page.getByLabel("Client", { exact: true }).fill("Mr. Selvam");
 
   // Open the Footing stage, record a reading and mark it done.
+  await page.getByRole("tab", { name: /Stages/ }).click();
   await page.getByRole("button", { name: /^04\s*Footing/ }).click();
   await page.getByLabel("Footing depth below GL value").fill("1.80");
   await page.getByRole("radio", { name: "Done", exact: true }).click();
@@ -112,6 +117,7 @@ test("admin: create a project, update a stage, add a PIN", async ({ page }) => {
   await expect(client.getByText("1.80").first()).toBeVisible();
 
   // Adding a PIN moves the project: the plain link stops working.
+  await page.getByRole("tab", { name: "Client link" }).click();
   await page.getByLabel("PIN (optional)").fill("2468");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("All changes saved")).toBeVisible();
@@ -122,8 +128,8 @@ test("admin: create a project, update a stage, add a PIN", async ({ page }) => {
 
 test("portfolio: shows a sample until projects are published", async ({ page }) => {
   await page.goto("/portfolio/");
-  await expect(page.getByText("Sample project")).toBeVisible();
-  await page.getByRole("link", { name: "Open the build record →" }).click();
+  await expect(page.getByText("Sample project", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /Open the build record/ }).click();
   await expect(page).toHaveURL(/\/demo\/$/);
 });
 
@@ -134,8 +140,8 @@ test("portfolio: the admin publishes a project without private details", async (
   });
   await page.goto("/admin/project/?id=tok-folio-789");
   await page.getByRole("button", { name: "Emulator: sign in as test admin" }).click();
-  await expect(page.getByText("Client link")).toBeVisible();
-
+  await expect(page.getByRole("tab", { name: /Stages/ })).toBeVisible();
+  await page.getByRole("tab", { name: /Website/ }).click();
   await page.getByRole("switch", { name: /Show on the public portfolio/ }).click();
   // The place defaults to the area, not the street address.
   await expect(page.getByLabel("Place shown publicly")).toHaveValue("Peelamedu, Coimbatore");
@@ -155,7 +161,7 @@ test("portfolio: the admin publishes a project without private details", async (
   const visitor = await page.context().browser()!.newPage();
   await visitor.goto("/portfolio/");
   await expect(visitor.getByRole("heading", { name: "Lakshmi Nilayam" })).toBeVisible();
-  await expect(visitor.getByText("Sample project")).toHaveCount(0);
+  await expect(visitor.getByText("Sample project", { exact: true })).toHaveCount(0);
   await expect(visitor.getByRole("button", { name: "View photos from site" })).toBeVisible();
 
   // Opening the full record publishes the link; hiding the project withdraws the card.

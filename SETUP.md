@@ -30,9 +30,12 @@ The site is then live at **https://buildtrail-1de2b.web.app** (and `.firebaseapp
 
 Open `/admin/`, sign in with the admin Google account, then:
 
-- **Company details** — name, tagline, WhatsApp number (with country code), email, address.
+- **Company** — name, tagline, WhatsApp number (with country code), email, address, a few lines
+  about the firm and the services. The website shows changes at once; run `npm run deploy` once
+  afterwards so search engines and link previews pick up the new name too.
 - **Projects → Add a demo copy** to see a full project in the editor, or **+ New project** for a
-  real one. Its client link, PIN and QR code are at the top of the editor.
+  real one. Its link, PIN and QR code are under the editor's **Client link** tab; **Website** puts it
+  on the public projects page.
 
 Edits show on client pages immediately; no redeploy needed.
 

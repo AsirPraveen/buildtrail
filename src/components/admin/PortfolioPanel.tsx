@@ -14,7 +14,7 @@ export default function PortfolioPanel({ project: p, onChange }: Props) {
   const suggestedPlace = p.location.split(",").slice(-2).join(",").trim();
 
   return (
-    <Card title="Portfolio">
+    <Card title="On the website">
       <Toggle
         checked={s.show}
         onChange={(show) => set({ show, id: s.id ?? newPortfolioId(), place: s.place ?? suggestedPlace })}

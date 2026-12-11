@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LogoMark } from "@/components/site/CompanyProvider";
 import type { Company, Project, Stage } from "@/content/types";
 import { ago, currentStage, fmtDate, progressOf, whatsappLink } from "@/lib/format";
 import SectionDrawing from "./SectionDrawing";
@@ -110,10 +112,13 @@ export default function ProjectView({ project: p, company, demo }: Props) {
       {/* Top bar */}
       <header className="no-print sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate font-display text-[15px] font-bold leading-tight">{company.name}</p>
-            <p className="truncate text-xs text-muted">{company.tagline}</p>
-          </div>
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+            <LogoMark name={company.name} className="h-8 w-8 text-xs" />
+            <span className="min-w-0">
+              <span className="block truncate font-display text-[15px] font-bold leading-tight">{company.name}</span>
+              <span className="block truncate text-xs text-muted">{company.tagline}</span>
+            </span>
+          </Link>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={share} className="rounded-full border border-line-2 px-3.5 py-1.5 text-sm hover:bg-card">
               {copied ? "Link copied" : "Share"}
@@ -144,7 +149,7 @@ export default function ProjectView({ project: p, company, demo }: Props) {
 
       {/* Project header */}
       <section className="grid-paper border-b border-line">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[1.15fr_1fr] md:py-14">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:py-14 lg:grid-cols-[1.15fr_1fr]">
           <div>
             <p className="eyebrow">Construction progress record{demo ? " · demo" : ""}</p>
             <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.02] tracking-tight md:text-6xl">{p.title}</h1>
@@ -188,8 +193,8 @@ export default function ProjectView({ project: p, company, demo }: Props) {
           </div>
           {p.cover && (
             <figure className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
-              <div className="aspect-[4/3]">
-                <Photo m={p.cover} sizes="(min-width:768px) 45vw, 100vw" eager />
+              <div className="aspect-[16/10] bg-paper-2 lg:aspect-[4/3]">
+                <Photo m={p.cover} sizes="(min-width:1024px) 45vw, 100vw" eager />
               </div>
               {p.cover.caption && <figcaption className="px-4 py-2.5 text-xs text-muted">{p.cover.caption}</figcaption>}
             </figure>

@@ -148,7 +148,7 @@ export default function MediaEditor({ value, onChange, folder, onCover }: Props)
           {busy === "url" ? "Checking…" : "+ From link"}
         </Button>
       </div>
-      {!videoUploadsEnabled && <p className="mt-2 text-xs text-muted">Uploading from the phone needs Cloudinary (free) — see SETUP.md. Until then, add photos and clips by link.</p>}
+      {!videoUploadsEnabled && <p className="mt-2 text-xs text-muted">Uploads from the phone aren&apos;t switched on yet — add photos and clips by link for now.</p>}
     </div>
   );
 }

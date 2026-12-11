@@ -114,4 +114,13 @@ export type Company = {
   email: string;
   address: string;
   registration?: string; // e.g. licence / registration number shown in the footer
+  /** A few sentences about the firm, for the home page. */
+  intro?: string;
+  /** Year the firm started, e.g. "2012". */
+  since?: string;
+  /** Where they build, e.g. "Coimbatore & Tiruppur". */
+  areas?: string;
+  services?: string[];
+  /** Google Maps link to the office. */
+  mapsUrl?: string;
 };

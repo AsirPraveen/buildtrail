@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import ProjectView from "@/components/project/ProjectView";
-import { demoCompany, demoProject } from "@/content/demo";
+import { demoProject } from "@/content/demo";
+import { companyAtBuild } from "@/lib/company-build";
 
 export const metadata: Metadata = {
-  title: "Demo project",
-  description: "A sample construction progress record: every stage from site clearing to finishes, with measurements, photos and clips.",
+  title: "Sample project record",
+  description: "A sample construction record: every stage from site clearing to finishes, with measurements, photos and clips.",
 };
 
-export default function DemoPage() {
-  return <ProjectView project={demoProject} company={demoCompany} demo />;
+export default async function DemoPage() {
+  return <ProjectView project={demoProject} company={await companyAtBuild()} demo />;
 }

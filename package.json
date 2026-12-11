@@ -10,7 +10,8 @@
     "preview": "node scripts/serve-out.mjs",
     "test:e2e": "node scripts/e2e.mjs",
     "firebase": "node ./node_modules/firebase-tools/lib/bin/firebase.js",
-    "deploy": "npm run build && node ./node_modules/firebase-tools/lib/bin/firebase.js deploy --only hosting,firestore:rules"
+    "deploy": "npm run build && node ./node_modules/firebase-tools/lib/bin/firebase.js deploy --only hosting,firestore:rules",
+    "dev:emulators": "node scripts/dev-emulators.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",

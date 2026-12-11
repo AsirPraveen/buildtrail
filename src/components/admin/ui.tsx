@@ -70,7 +70,7 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
         onClick={() => onChange(!checked)}
         className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-amber" : "bg-line"}`}
       >
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0.5"}`} />
+        <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0"}`} />
       </button>
       <span>
         <span className="block text-sm text-ink">{label}</span>
@@ -175,9 +175,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2" role="status" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[100] flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`rounded-lg px-4 py-3 text-sm shadow-lg ${t.tone === "ok" ? "bg-ink text-white" : "bg-late text-white"}`}>
+          <div key={t.id} className={`pointer-events-auto rounded-full px-5 py-3 text-sm font-medium shadow-xl ${t.tone === "ok" ? "bg-ink text-white" : "bg-late text-white"}`}>
             {t.text}
           </div>
         ))}

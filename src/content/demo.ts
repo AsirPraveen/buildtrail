@@ -29,6 +29,11 @@ export const demoCompany: Company = {
   email: "hello@example.com",
   address: "Coimbatore, Tamil Nadu",
   registration: "Demo licence no. 0000",
+  intro:
+    "We design and build independent homes, from the soil test to the house-warming. Every project gets a private record: each stage, the measurements we check on site, and photos and clips — so you always know what went into your home.",
+  since: "2014",
+  areas: "Coimbatore & nearby",
+  services: ["Independent houses", "Structural design & drawings", "Building approvals", "Renovation & extensions"],
 };
 
 export const demoProject: Project = {
