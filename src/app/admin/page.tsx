@@ -118,6 +118,27 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* The website's sample project lives in the code, not in the database, so it isn't in the
+          list. Explain it while it's still the one showing on the website. */}
+      {projects && !projects.some((p) => p.portfolio?.show) && (
+        <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-amber/40 bg-amber/[0.07] p-4 sm:flex-row sm:items-center">
+          {demoProject.cover && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoUrl(demoProject.cover, 240)} alt="" className="h-16 w-24 shrink-0 rounded-lg object-cover" />
+          )}
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="font-semibold text-ink">Your website is showing the built-in sample project</p>
+            <p className="mt-0.5 text-ink-2">
+              It&apos;s part of the website, not one of your projects, so it isn&apos;t listed here. It disappears as soon as you put one of your own
+              projects on the website: open the project → <span className="font-medium">Website</span> tab → <span className="font-medium">Show on the public portfolio</span>.
+            </p>
+          </div>
+          <Link href="/demo/" target="_blank" className="shrink-0 self-start rounded-full border border-line-2 bg-card px-4 py-2 text-sm font-medium hover:border-ink/40 sm:self-center">
+            View sample ↗
+          </Link>
+        </div>
+      )}
+
       {error && <p className="rounded-2xl border border-late/40 bg-late/5 p-4 text-sm text-late">Couldn&apos;t load projects: {error}</p>}
       {!projects && !error && (
         <div className="grid gap-4 md:grid-cols-2">

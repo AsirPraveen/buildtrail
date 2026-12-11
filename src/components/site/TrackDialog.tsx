@@ -3,14 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-/** Turns a pasted project link (or just its code) into the client page URL. */
+/** Turns a pasted project link (or just its code) into the client page URL. The sample record's
+ * link works too, and a #stage-… on the end is kept so it opens at that stage. */
 export function parseProjectLink(input: string): string | null {
   const text = input.trim();
   if (!text) return null;
+  if (/^\/?demo\/?$/i.test(text)) return "/demo/";
   try {
     const url = new URL(text.includes("://") ? text : `https://x/${text.startsWith("?") ? text : ""}`);
+    const stage = /^#stage-[\w-]+$/.test(url.hash) ? url.hash : "";
+    if (/^\/demo\/?$/.test(url.pathname)) return `/demo/${stage}`;
     const id = url.searchParams.get("id");
-    if (id) return `/p/?id=${encodeURIComponent(id)}${url.searchParams.get("pin") === "1" ? "&pin=1" : ""}`;
+    if (id) return `/p/?id=${encodeURIComponent(id)}${url.searchParams.get("pin") === "1" ? "&pin=1" : ""}${stage}`;
   } catch {}
   return /^[a-z0-9-]{6,64}$/i.test(text) ? `/p/?id=${text}` : null;
 }

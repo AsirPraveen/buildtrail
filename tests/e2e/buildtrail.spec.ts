@@ -40,6 +40,12 @@ test("home page, projects and the sample record", async ({ page }) => {
   await expect(page.locator("#projects").getByText("Sample project")).toBeVisible();
   await page.getByRole("link", { name: "See our projects" }).click();
   await expect(page).toHaveURL(/\/portfolio\/$/);
+
+  // "Track your build" opens a pasted link — including the sample record's.
+  await page.getByRole("button", { name: "Track your build" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("https://buildtrail-1de2b.web.app/demo/");
+  await page.getByRole("button", { name: "Open my project" }).click();
+  await expect(page).toHaveURL(/\/demo\/$/);
   await page.goto("/demo/");
   await expect(page.getByRole("heading", { name: "G+1 Residence" })).toBeVisible();
   await expect(page.locator("[data-stage]")).toHaveCount(16);
