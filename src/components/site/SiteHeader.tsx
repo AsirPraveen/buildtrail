@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LogoMark, useCompany } from "./CompanyProvider";
 import TrackDialog from "./TrackDialog";
+import { fmtPhone } from "@/lib/format";
 
 const NAV = [
   { href: "/portfolio/", label: "Projects", key: "projects" },
@@ -17,6 +18,7 @@ export default function SiteHeader({ current, overlay }: { current?: "projects";
   const [menu, setMenu] = useState(false);
   const [track, setTrack] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [section, setSection] = useState<string | null>(null);
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -28,11 +30,27 @@ export default function SiteHeader({ current, overlay }: { current?: "projects";
     };
   }, []);
 
+  // On the home page, light up the nav item for the section being read.
+  useEffect(() => {
+    const ids = ["projects", "record", "process", "contact"];
+    const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+    if (!els.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setSection(e.target.id);
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   useEffect(() => {
     document.documentElement.style.overflow = menu ? "hidden" : "";
   }, [menu]);
 
   const solid = scrolled || menu || !overlay;
+  const isOn = (key: string) => current === key || (scrolled && section === key);
 
   return (
     <>
@@ -51,8 +69,8 @@ export default function SiteHeader({ current, overlay }: { current?: "projects";
               <Link
                 key={n.key}
                 href={n.href}
-                aria-current={current === n.key ? "page" : undefined}
-                className={`rounded-full px-3.5 py-2 transition-colors hover:bg-ink/5 ${current === n.key ? "font-semibold text-ink" : "text-ink-2"}`}
+                aria-current={current === n.key ? "page" : isOn(n.key) ? "location" : undefined}
+                className={`rounded-full px-3.5 py-2 transition-colors hover:bg-ink/5 ${isOn(n.key) ? "bg-ink/[0.06] font-semibold text-ink" : "text-ink-2"}`}
               >
                 {n.label}
               </Link>
@@ -104,8 +122,8 @@ export default function SiteHeader({ current, overlay }: { current?: "projects";
           >
             Track your build
           </button>
-          <a href={`tel:+${c.phone}`} className="mt-3 rounded-full border border-line-2 py-4 text-center font-medium">
-            Call +{c.phone}
+          <a href={`tel:+${c.phone.replace(/\D/g, "")}`} className="mt-3 rounded-full border border-line-2 py-4 text-center font-medium">
+            Call {fmtPhone(c.phone)}
           </a>
         </div>
       )}

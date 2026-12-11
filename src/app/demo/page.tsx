@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import BuildIntro from "@/components/site/BuildIntro";
 import ProjectView from "@/components/project/ProjectView";
 import { demoProject } from "@/content/demo";
 import { companyAtBuild } from "@/lib/company-build";
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default async function DemoPage() {
-  return <ProjectView project={demoProject} company={await companyAtBuild()} demo />;
+  return (
+    <>
+      <BuildIntro />
+      <ProjectView project={demoProject} company={await companyAtBuild()} demo />
+    </>
+  );
 }

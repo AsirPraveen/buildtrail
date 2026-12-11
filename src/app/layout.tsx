@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import { CompanyProvider } from "@/components/site/CompanyProvider";
 import { companyAtBuild } from "@/lib/company-build";
+import { introScript } from "@/lib/intro";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", weight: ["500", "600", "700", "800"] });
@@ -24,7 +25,10 @@ export const viewport: Viewport = { themeColor: "#f5f3ee" };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const company = await companyAtBuild();
   return (
-    <html lang="en" className={`${archivo.variable} ${inter.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${archivo.variable} ${inter.variable} ${mono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
+      </head>
       <body>
         <CompanyProvider initial={company}>{children}</CompanyProvider>
       </body>

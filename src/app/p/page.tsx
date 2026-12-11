@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import BuildIntro from "@/components/site/BuildIntro";
 import ClientProject from "./ClientProject";
 
 export const metadata: Metadata = {
@@ -9,9 +10,12 @@ export const metadata: Metadata = {
 
 export default function ProjectPage() {
   return (
-    <Suspense fallback={<Loading />}>
-      <ClientProject />
-    </Suspense>
+    <>
+      <BuildIntro />
+      <Suspense fallback={<Loading />}>
+        <ClientProject />
+      </Suspense>
+    </>
   );
 }
 

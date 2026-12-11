@@ -43,7 +43,32 @@ test("home page, projects and the sample record", async ({ page }) => {
   await page.goto("/demo/");
   await expect(page.getByRole("heading", { name: "G+1 Residence" })).toBeVisible();
   await expect(page.locator("[data-stage]")).toHaveCount(16);
-  await expect(page.getByRole("img", { name: /Section drawing of G\+1 Residence/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Section drawing of G\+1 Residence/ })).toBeVisible();
+});
+
+test("tapping a part of the section drawing opens its stage", async ({ page }) => {
+  // From the home page's sample drawing to that stage in the sample record.
+  await page.goto("/");
+  // (Click the brickwork: the middle of the walls is the window, which belongs to Finishes.)
+  const walls = page.locator("#record").getByRole("button", { name: "Ground floor walls: open its stage" });
+  const box = await walls.boundingBox();
+  await walls.click({ position: { x: 6, y: (box?.height ?? 20) - 6 } });
+  await expect(page).toHaveURL(/\/demo\/#stage-s8$/);
+  await expect(page.locator("#stage-s8")).toBeInViewport();
+
+  // Within the record: the footings jump to the Footing stage, and the strip follows.
+  // (Click a pad: the middle of the footings is the ground between them.)
+  const footings = page.getByRole("button", { name: "Footings: open its stage" });
+  const fb = await footings.boundingBox();
+  await footings.click({ position: { x: 12, y: (fb?.height ?? 20) - 8 } });
+  await expect(page).toHaveURL(/#stage-s4$/);
+  await expect(page.locator("#stage-s4")).toBeInViewport();
+  await expect(page.locator('[data-chip="s4"]')).toHaveClass(/bg-ink/);
+
+  // The button under the progress ring goes to the stage under way.
+  await page.goto("/demo/");
+  await page.getByRole("link", { name: /See what's happening now/ }).click();
+  await expect(page.locator('[data-chip="s11"]')).toHaveClass(/bg-ink/);
 });
 
 test("a client link opens the project, live from the database", async ({ page }) => {
@@ -53,7 +78,7 @@ test("a client link opens the project, live from the database", async ({ page })
   await expect(page.getByText("2 days behind plan")).toBeVisible();
   await expect(page.getByText("1.65").first()).toBeVisible();
   // The drawing uses the recorded value.
-  await expect(page.getByRole("img", { name: /footing 1\.65 m below ground/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /footing 1\.65 m below ground/ })).toBeVisible();
 
   await page.goto("/p/?id=no-such-token");
   await expect(page.getByText("This project link isn't active")).toBeVisible();

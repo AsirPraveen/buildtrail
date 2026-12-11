@@ -56,3 +56,11 @@ export function ago(ts?: { seconds: number } | null): string {
 export function whatsappLink(phone: string, text: string) {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 }
+
+/** "919876543210" → "+91 98765 43210"; other countries get the code split off and the rest as is. */
+export function fmtPhone(phone: string) {
+  const d = phone.replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) return `+91 ${d.slice(2, 7)} ${d.slice(7)}`;
+  if (d.length === 10) return `${d.slice(0, 5)} ${d.slice(5)}`;
+  return d ? `+${d}` : "";
+}

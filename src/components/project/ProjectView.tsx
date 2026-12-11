@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LogoMark } from "@/components/site/CompanyProvider";
-import type { Company, Project, Stage } from "@/content/types";
-import { ago, currentStage, fmtDate, progressOf, whatsappLink } from "@/lib/format";
+import type { BuildingPart, Company, Project, Stage } from "@/content/types";
+import { PART_LABEL, stageForPart } from "@/lib/drawing";
+import { ago, currentStage, fmtDate, progressOf, whatsappLink, fmtPhone } from "@/lib/format";
 import SectionDrawing from "./SectionDrawing";
 import StageCard from "./StageCard";
 import Viewer from "./Viewer";
@@ -50,14 +51,23 @@ export default function ProjectView({ project: p, company, demo }: Props) {
   const [viewer, setViewer] = useState<{ stage: Stage; index: number } | null>(null);
   const [sheet, setSheet] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [hover, setHover] = useState<BuildingPart | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  // While we scroll to a stage ourselves, the scroll-spy below must not move the highlight.
+  const locked = useRef(false);
+  const lock = (ms: number) => {
+    locked.current = true;
+    setTimeout(() => (locked.current = false), ms);
+  };
   const active = useMemo(() => p.stages.find((s) => s.id === activeId) ?? null, [p.stages, activeId]);
   const doneCount = p.stages.filter((s) => s.status === "done").length;
+  const next = p.stages.find((s, i) => s.status === "upcoming" && (!now || i > p.stages.indexOf(now)));
 
   // Which stage is in the middle of the screen → highlight it in the drawing and the strip.
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
+        if (locked.current) return;
         for (const e of entries) if (e.isIntersecting) setActiveId(e.target.getAttribute("data-stage"));
       },
       { rootMargin: "-40% 0px -55% 0px" },
@@ -80,12 +90,47 @@ export default function ProjectView({ project: p, company, demo }: Props) {
     };
   }, [p.stages]);
 
+  // Arriving at #stage-… (from the home page drawing or a shared link): land on it and flash it.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.replace(/^#stage-/, ""));
+    const el = id && document.getElementById(`stage-${id}`);
+    if (!el) return;
+    lock(1200);
+    el.classList.add("is-in", "flash");
+    requestAnimationFrame(() => {
+      el.scrollIntoView({ block: "start" });
+      setActiveId(id);
+    });
+  }, []);
+
   // Keep the active chip visible in the strip.
   useEffect(() => {
     if (!activeId) return;
     const chip = stripRef.current?.querySelector<HTMLElement>(`[data-chip="${activeId}"]`);
     chip?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [activeId]);
+
+  // Tapping a part of the drawing scrolls to its stage and flashes it.
+  const jumpTo = (stage: Stage) => {
+    const el = document.getElementById(`stage-${stage.id}`);
+    if (!el) return;
+    lock(1400);
+    setActiveId(stage.id);
+    setSheet(false);
+    setHover(null);
+    el.classList.add("is-in");
+    el.classList.remove("flash");
+    void el.offsetWidth; // restart the flash if the same stage is picked again
+    el.classList.add("flash");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }));
+    history.replaceState(null, "", `#stage-${stage.id}`);
+  };
+  const pickPart = (part: BuildingPart) => {
+    const stage = stageForPart(p, part, activeId);
+    if (stage) jumpTo(stage);
+  };
+  const hoverInfo = hover ? { part: hover, stages: p.stages.filter((s) => s.part === hover) } : null;
 
   const share = async () => {
     const url = window.location.href;
@@ -172,6 +217,28 @@ export default function ProjectView({ project: p, company, demo }: Props) {
               </div>
             </div>
 
+            <div className="no-print mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              {now && (
+                <a
+                  href={`#stage-${now.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    jumpTo(now);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-ink-2"
+                >
+                  {now.status === "in-progress" ? "See what's happening now" : "See the latest stage"}
+                  <span aria-hidden>↓</span>
+                </a>
+              )}
+              {next && (
+                <p className="text-sm text-ink-2">
+                  <span className="text-muted">Next up:</span> <span className="font-medium text-ink">{next.name}</span>
+                  {next.plannedStart && <span className="text-muted"> · from {fmtDate(next.plannedStart, true)}</span>}
+                </p>
+              )}
+            </div>
+
             <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line text-sm sm:grid-cols-4">
               {[
                 ["Client", p.client],
@@ -192,7 +259,7 @@ export default function ProjectView({ project: p, company, demo }: Props) {
             </dl>
           </div>
           {p.cover && (
-            <figure className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+            <figure className="self-start overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
               <div className="aspect-[16/10] bg-paper-2 lg:aspect-[4/3]">
                 <Photo m={p.cover} sizes="(min-width:1024px) 45vw, 100vw" eager />
               </div>
@@ -221,9 +288,9 @@ export default function ProjectView({ project: p, company, demo }: Props) {
               <p className="text-[11px] text-muted">drawn from recorded measurements</p>
             </div>
             <div className="grid-paper mt-3 rounded-lg border border-line p-2">
-              <SectionDrawing project={p} activePart={active?.part} />
+              <SectionDrawing project={p} activePart={hover ?? active?.part} onPick={pickPart} onHover={setHover} />
             </div>
-            <Legend active={active} />
+            <Legend active={active} hover={hoverInfo} />
           </div>
         </aside>
       </div>
@@ -247,8 +314,8 @@ export default function ProjectView({ project: p, company, demo }: Props) {
             <p className="font-display text-lg font-bold text-ink">{company.name}</p>
             <p>{company.address}</p>
             <p>
-              <a href={`tel:+${company.phone}`} className="hover:underline">
-                +{company.phone}
+              <a href={`tel:+${company.phone.replace(/\D/g, "")}`} className="hover:underline">
+                {fmtPhone(company.phone)}
               </a>{" "}
               ·{" "}
               <a href={`mailto:${company.email}`} className="hover:underline">
@@ -286,9 +353,9 @@ export default function ProjectView({ project: p, company, demo }: Props) {
               </button>
             </div>
             <div className="grid-paper mt-3 rounded-lg border border-line p-2">
-              <SectionDrawing project={p} activePart={active?.part} />
+              <SectionDrawing project={p} activePart={hover ?? active?.part} onPick={pickPart} onHover={setHover} />
             </div>
-            <Legend active={active} />
+            <Legend active={active} hover={hoverInfo} />
           </div>
         </div>
       )}
@@ -300,7 +367,7 @@ export default function ProjectView({ project: p, company, demo }: Props) {
   );
 }
 
-function Legend({ active }: { active: Stage | null }) {
+function Legend({ active, hover }: { active: Stage | null; hover: { part: BuildingPart; stages: Stage[] } | null }) {
   return (
     <>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
@@ -315,12 +382,16 @@ function Legend({ active }: { active: Stage | null }) {
         </span>
       </div>
       <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-xs text-ink-2">
-        {active ? (
+        {hover ? (
           <>
-            Showing <span className="font-semibold text-ink">{active.name}</span> — scroll to follow the build.
+            <span className="font-semibold text-ink">{PART_LABEL[hover.part]}</span> — {hover.stages.map((s) => s.name).join(", ")}. Tap to open.
+          </>
+        ) : active ? (
+          <>
+            Showing <span className="font-semibold text-ink">{active.name}</span>. Tap any part of the building to jump to its stage.
           </>
         ) : (
-          "Scroll the stages: each part of the building lights up as you read about it."
+          "Tap any part of the building to jump to its stage, or scroll and watch each part light up."
         )}
       </p>
     </>

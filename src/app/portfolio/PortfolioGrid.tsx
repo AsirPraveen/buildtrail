@@ -4,6 +4,7 @@ import { useState } from "react";
 import Viewer from "@/components/project/Viewer";
 import ProjectCard from "@/components/site/ProjectCard";
 import { usePortfolio, type Entry } from "@/components/site/usePortfolio";
+import { stagger, useReveal } from "@/components/site/useReveal";
 
 type Filter = "all" | "ongoing" | "completed";
 
@@ -11,6 +12,7 @@ type Filter = "all" | "ongoing" | "completed";
 export default function PortfolioGrid({ limit }: { limit?: number }) {
   const entries = usePortfolio();
   const [filter, setFilter] = useState<Filter>("all");
+  useReveal();
   const [viewer, setViewer] = useState<{ e: Entry; index: number } | null>(null);
 
   const matches = (e: Entry) => filter === "all" || (filter === "completed" ? e.completed : !e.completed);
@@ -51,11 +53,13 @@ export default function PortfolioGrid({ limit }: { limit?: number }) {
       )}
 
       {shown.length === 1 ? (
-        <ProjectCard e={shown[0]} feature onOpen={open(shown[0])} />
+        <div data-reveal>
+          <ProjectCard e={shown[0]} feature onOpen={open(shown[0])} />
+        </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((e, i) => (
-            <div key={e.id} className={i === 0 && !limit && filter === "all" ? "sm:col-span-2 lg:col-span-3" : ""}>
+            <div key={e.id} data-reveal style={stagger(i % 3)} className={i === 0 && !limit && filter === "all" ? "sm:col-span-2 lg:col-span-3" : ""}>
               <ProjectCard e={e} feature={i === 0 && !limit && filter === "all"} onOpen={open(e)} />
             </div>
           ))}

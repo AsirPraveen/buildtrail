@@ -95,6 +95,21 @@ body {
   transform: none;
 }
 
+/* Site pages: content fades up as it scrolls in (useReveal), and the hero rises on load —
+   after the opening animation when it's playing. Only with JS running, so nothing stays hidden. */
+html[data-js] [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+  transition-delay: var(--rd, 0s);
+}
+html[data-js] [data-reveal].is-in { opacity: 1; transform: none; }
+.rise, .rise-in { opacity: 0; animation: rise 0.9s var(--ease) var(--rd, 0s) forwards; }
+.rise-in { animation-name: rise-in; animation-duration: 1.1s; }
+html:not([data-intro="seen"]) :is(.rise, .rise-in) { animation-delay: calc(var(--rd, 0s) + 2s); }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: scale(0.96) translateY(14px); } to { opacity: 1; transform: none; } }
+
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -126,10 +141,97 @@ body {
   animation: blink 1.6s ease-in-out infinite;
 }
 
+/* Tappable parts: point at one and it lifts out of the drawing */
+.drawing .can-pick { cursor: pointer; outline: none; }
+.drawing.has-active .can-pick:is(:hover, :focus-visible) { opacity: 1; }
+.drawing .can-pick:is(:hover, :focus-visible) {
+  filter: drop-shadow(0 0 1.5px var(--blueprint)) drop-shadow(0 0 7px rgba(29, 78, 137, 0.45));
+}
+.drawing .can-pick.is-active:is(:hover, :focus-visible) {
+  filter: drop-shadow(0 0 1.5px var(--amber-ink)) drop-shadow(0 0 8px rgba(240, 165, 0, 0.8));
+}
+
+/* A stage opened from the drawing flashes once so the eye lands on it */
+[data-stage]::before {
+  content: "";
+  position: absolute;
+  inset: -14px -16px 24px -16px;
+  border-radius: 20px;
+  background: rgba(240, 165, 0, 0.13);
+  box-shadow: inset 0 0 0 1.5px rgba(240, 165, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-stage].flash::before { animation: stage-flash 2.2s var(--ease) 0.35s; }
+@keyframes stage-flash {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+/* ---------- Opening animation (BuildIntro) ---------- */
+.bi {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  animation: bi-gone 0s linear 2.75s forwards;
+}
+html[data-intro="seen"] .bi { display: none; }
+@keyframes bi-gone { to { visibility: hidden; } }
+
+.bi-gate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
+  background-color: var(--ink);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+  animation-duration: 0.85s;
+  animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
+  animation-delay: 1.9s;
+  animation-fill-mode: forwards;
+}
+.bi-gate-l { left: 0; animation-name: bi-open-l; box-shadow: inset -1px 0 0 rgba(240, 165, 0, 0.5); background-position: 0 0; }
+.bi-gate-r { right: 0; animation-name: bi-open-r; background-position: right 0 top 0; }
+@keyframes bi-open-l { to { transform: translateX(-101%); } }
+@keyframes bi-open-r { to { transform: translateX(101%); } }
+
+.bi-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  animation: bi-leave 0.45s var(--ease) 1.75s forwards;
+}
+@keyframes bi-leave { to { opacity: 0; transform: scale(0.97) translateY(-6px); } }
+
+.bi-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: bi-draw 0.55s var(--ease) var(--d, 0s) forwards;
+}
+@keyframes bi-draw { to { stroke-dashoffset: 0; } }
+.bi-fade-in { opacity: 0; animation: bi-in 0.4s ease var(--d, 0s) forwards; }
+@keyframes bi-in { to { opacity: 1; } }
+
+.bi-label { opacity: 0; animation: bi-rise 0.6s var(--ease) 0.25s forwards; }
+@keyframes bi-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bi-tape { transform-origin: left; transform: scaleX(0); animation: bi-tape 1.45s cubic-bezier(0.55, 0, 0.25, 1) 0.2s forwards; }
+@keyframes bi-tape { to { transform: scaleX(1); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .bi { display: none; }
+  .rise, .rise-in { animation: none; opacity: 1; }
+  html[data-js] [data-reveal] { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .pulse, .drawing .is-progress { animation: none; }

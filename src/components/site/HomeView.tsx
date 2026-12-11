@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { BuildingPart } from "@/content/types";
+import { PART_LABEL, stageForPart } from "@/lib/drawing";
 import { demoProject } from "@/content/demo";
 import { photoUrl } from "@/lib/media";
-import { whatsappLink } from "@/lib/format";
+import { whatsappLink, fmtPhone } from "@/lib/format";
 import PortfolioGrid from "@/app/portfolio/PortfolioGrid";
 import SectionDrawing from "@/components/project/SectionDrawing";
 import { useCompany } from "./CompanyProvider";
+import BuildIntro from "./BuildIntro";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
 import { usePortfolio } from "./usePortfolio";
+import { stagger, useReveal } from "./useReveal";
 
 const px = (id: number, w: number) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 
@@ -48,6 +54,13 @@ export default function HomeView() {
   const real = entries?.filter((e) => !e.sample) ?? [];
   const years = c.since && /^\d{4}$/.test(c.since) ? new Date().getFullYear() - Number(c.since) : null;
   const wa = (text: string) => whatsappLink(c.phone, text);
+  const router = useRouter();
+  useReveal();
+  const [hover, setHover] = useState<BuildingPart | null>(null);
+  const openPart = (part: BuildingPart) => {
+    const s = stageForPart(demoProject, part);
+    if (s) router.push(`/demo/#stage-${s.id}`);
+  };
 
   const stats = [
     years && years > 0 ? { n: `${years}+`, l: "years building" } : null,
@@ -57,14 +70,15 @@ export default function HomeView() {
 
   return (
     <div className="min-h-svh">
+      <BuildIntro />
       <SiteHeader overlay />
 
       {/* Hero */}
       <section className="grid-paper -mt-16 overflow-hidden border-b border-line pt-16 md:-mt-[72px] md:pt-[72px]">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-10 md:pb-24 md:pt-16 lg:grid-cols-[1.05fr_1fr]">
           <div>
-            <p className="eyebrow">{[c.tagline, c.areas].filter(Boolean).join(" · ")}</p>
-            <h1 className="mt-5 font-display text-[2.75rem] font-extrabold leading-[0.98] tracking-tight sm:text-6xl xl:text-[5.2rem]">
+            <p className="eyebrow rise">{[c.tagline, c.areas].filter(Boolean).join(" · ")}</p>
+            <h1 style={stagger(1)} className="rise mt-5 font-display text-[2.75rem] font-extrabold leading-[0.98] tracking-tight sm:text-6xl xl:text-[5.2rem]">
               Homes built right.{" "}
               <span className="relative isolate inline-block">
                 Every stage
@@ -72,8 +86,8 @@ export default function HomeView() {
               </span>{" "}
               on record.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">{c.intro}</p>
-            <div className="mt-8 flex gap-3">
+            <p style={stagger(2)} className="rise mt-6 max-w-xl text-lg leading-relaxed text-ink-2">{c.intro}</p>
+            <div style={stagger(3)} className="rise mt-8 flex gap-3">
               <Link href="/portfolio/" className="flex-1 rounded-full bg-ink px-5 py-3.5 text-center sm:flex-none sm:px-6 font-medium text-white shadow-sm transition hover:bg-ink-2">
                 See our projects
               </Link>
@@ -83,7 +97,7 @@ export default function HomeView() {
               </a>
             </div>
             {stats.length > 0 && (
-              <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-line pt-6">
+              <dl style={stagger(4)} className="rise mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-line pt-6">
                 {stats.map((s) => (
                   <div key={s.l}>
                     <dt className="sr-only">{s.l}</dt>
@@ -96,7 +110,7 @@ export default function HomeView() {
           </div>
 
           {/* Photo collage with a "stage record" card */}
-          <div className="relative mx-auto w-full max-w-[560px] lg:max-w-none">
+          <div style={stagger(2)} className="rise-in relative mx-auto w-full max-w-[560px] lg:max-w-none">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] shadow-2xl shadow-ink/20 sm:aspect-[5/5] lg:aspect-[4/5]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -146,7 +160,7 @@ export default function HomeView() {
       {/* Projects */}
       <section id="projects" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div data-reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow">Our work</p>
               <h2 className="mt-3 font-display text-4xl font-extrabold tracking-tight md:text-5xl">Recent projects</h2>
@@ -164,14 +178,16 @@ export default function HomeView() {
       <section id="record" className="scroll-mt-20 bg-ink text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-[1fr_1.05fr]">
           <div>
+            <div data-reveal>
             <p className="eyebrow !text-amber">How we keep you informed</p>
             <h2 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight md:text-5xl">See what goes into the ground.</h2>
             <p className="mt-4 max-w-lg text-lg text-white/70">
               The footing, the steel, the levels — the work that gets covered up. You get a private page that follows your build stage by stage, updated from site.
             </p>
+            </div>
             <ul className="mt-8 grid gap-5 sm:grid-cols-2">
-              {RECORD.map((r) => (
-                <li key={r.t} className="border-t border-white/15 pt-4">
+              {RECORD.map((r, i) => (
+                <li key={r.t} data-reveal style={stagger(i + 1)} className="border-t border-white/15 pt-4">
                   <p className="flex items-center gap-2 font-display font-bold">
                     <span className="text-amber">
                       <Check />
@@ -186,7 +202,7 @@ export default function HomeView() {
               Open a sample record →
             </Link>
           </div>
-          <Link href="/demo/" className="group block rounded-3xl bg-card p-4 text-ink shadow-2xl sm:p-5" aria-label="Open the sample project record">
+          <div data-reveal style={stagger(1)} className="rounded-3xl bg-card p-4 text-ink shadow-2xl sm:p-5">
             <div className="flex items-start justify-between gap-3 px-1">
               <div>
                 <p className="font-display font-bold">Section view</p>
@@ -195,12 +211,23 @@ export default function HomeView() {
               <span className="rounded-full bg-amber/20 px-2.5 py-1 font-mono text-xs font-semibold text-amber-ink">Live</span>
             </div>
             <div className="grid-paper mt-4 rounded-xl border border-line p-2">
-              <SectionDrawing project={demoProject} activePart="slab" />
+              <SectionDrawing project={demoProject} activePart={hover ?? "upper"} onPick={openPart} onHover={setHover} />
             </div>
-            <p className="mt-3 px-1 text-xs text-muted">
-              Each part lights up as your client reads about it. <span className="text-blueprint group-hover:underline">Try it →</span>
+            <p className="mt-3 min-h-[2.5em] px-1 text-xs text-muted">
+              {hover ? (
+                <>
+                  <span className="font-semibold text-ink">{PART_LABEL[hover]}</span> — tap to open that stage in the sample record.
+                </>
+              ) : (
+                <>
+                  Tap any part of the building to see how it was built. Or{" "}
+                  <Link href="/demo/" className="text-blueprint hover:underline">
+                    open the full record →
+                  </Link>
+                </>
+              )}
             </p>
-          </Link>
+          </div>
         </div>
       </section>
 
@@ -208,11 +235,11 @@ export default function HomeView() {
       {c.services && c.services.length > 0 && (
         <section className="border-b border-line">
           <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-            <p className="eyebrow">What we do</p>
-            <h2 className="mt-3 max-w-xl font-display text-4xl font-extrabold tracking-tight md:text-5xl">One team, from drawings to keys.</h2>
+            <p data-reveal className="eyebrow">What we do</p>
+            <h2 data-reveal className="mt-3 max-w-xl font-display text-4xl font-extrabold tracking-tight md:text-5xl">One team, from drawings to keys.</h2>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {c.services.map((s, i) => (
-                <li key={s} className="rounded-2xl border border-line bg-card p-6 transition hover:-translate-y-0.5 hover:shadow-md">
+                <li key={s} data-reveal style={stagger(i)} className="rounded-2xl border border-line bg-card p-6 transition-shadow hover:shadow-md">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-paper text-ink">
                     <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
                       {ICONS[i % ICONS.length]}
@@ -229,12 +256,12 @@ export default function HomeView() {
       {/* Process */}
       <section id="process" className="scroll-mt-20 bg-card">
         <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <p className="eyebrow">How we work</p>
-          <h2 className="mt-3 font-display text-4xl font-extrabold tracking-tight md:text-5xl">Four steps. No surprises.</h2>
+          <p data-reveal className="eyebrow">How we work</p>
+          <h2 data-reveal className="mt-3 font-display text-4xl font-extrabold tracking-tight md:text-5xl">Four steps. No surprises.</h2>
           <ol className="relative mt-12 grid gap-10 md:grid-cols-4 md:gap-6">
             <span className="absolute left-[19px] top-2 h-[calc(100%-16px)] w-px bg-line-2 md:left-0 md:right-0 md:top-[19px] md:h-px md:w-full" aria-hidden />
             {PROCESS.map((p, i) => (
-              <li key={p.t} className="relative flex gap-5 md:block">
+              <li key={p.t} data-reveal style={stagger(i, 110)} className="relative flex gap-5 md:block">
                 <span className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display font-extrabold ${i === 2 ? "bg-amber text-ink" : "bg-ink text-white"}`}>{i + 1}</span>
                 <div className="md:mt-5">
                   <h3 className="font-display text-xl font-bold">{p.t}</h3>
@@ -249,7 +276,7 @@ export default function HomeView() {
       {/* Contact */}
       <section id="contact" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <div className="grid overflow-hidden rounded-[28px] border border-line bg-card shadow-sm lg:grid-cols-[1.2fr_1fr]">
+          <div data-reveal className="grid overflow-hidden rounded-[28px] border border-line bg-card shadow-sm lg:grid-cols-[1.2fr_1fr]">
             <div className="p-7 md:p-12">
               <p className="eyebrow">Contact</p>
               <h2 className="mt-3 font-display text-4xl font-extrabold tracking-tight md:text-5xl">Planning to build?</h2>
@@ -261,8 +288,8 @@ export default function HomeView() {
                   </svg>
                   WhatsApp
                 </a>
-                <a href={`tel:+${c.phone}`} className="inline-flex items-center justify-center rounded-full bg-ink px-6 py-3.5 font-medium text-white transition hover:bg-ink-2">
-                  Call +{c.phone}
+                <a href={`tel:+${c.phone.replace(/\D/g, "")}`} className="inline-flex items-center justify-center rounded-full bg-ink px-6 py-3.5 font-medium text-white transition hover:bg-ink-2">
+                  Call {fmtPhone(c.phone)}
                 </a>
                 <a href={`mailto:${c.email}`} className="inline-flex items-center justify-center rounded-full border border-line-2 px-6 py-3.5 font-medium transition hover:border-ink/40">
                   Email us

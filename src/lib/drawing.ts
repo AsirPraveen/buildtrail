@@ -53,3 +53,31 @@ export function partStatus(p: Project): Partial<Record<BuildingPart, StageStatus
   }
   return out;
 }
+
+/** Plain names for the parts of the section drawing. */
+export const PART_LABEL: Record<BuildingPart, string> = {
+  site: "Site & ground level",
+  excavation: "Excavation",
+  footing: "Footings",
+  plinth: "Plinth & basement",
+  columns: "Ground floor columns",
+  walls: "Ground floor walls",
+  lintel: "Lintel & sunshade",
+  slab: "Roof slab & beams",
+  upper: "First floor",
+  roof: "First floor roof & parapet",
+  finishes: "Finishes",
+};
+
+/**
+ * The stage to open when someone taps a part of the drawing. The first tap goes to the most
+ * relevant one (the stage under way, else the latest finished, else the first planned); tapping
+ * the same part again steps through its other stages.
+ */
+export function stageForPart(p: Project, part: BuildingPart, currentId?: string | null) {
+  const list = p.stages.filter((s) => s.part === part);
+  if (!list.length) return null;
+  const at = list.findIndex((s) => s.id === currentId);
+  if (at >= 0) return list[(at + 1) % list.length];
+  return list.find((s) => s.status === "in-progress") ?? [...list].reverse().find((s) => s.status === "done") ?? list[0];
+}

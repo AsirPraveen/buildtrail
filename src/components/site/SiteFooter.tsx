@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { whatsappLink } from "@/lib/format";
+import { whatsappLink, fmtPhone } from "@/lib/format";
 import { LogoMark, useCompany } from "./CompanyProvider";
 
 export default function SiteFooter() {
@@ -43,8 +43,8 @@ export default function SiteFooter() {
           <p className="eyebrow !text-white/40">Contact</p>
           <ul className="mt-3 space-y-2 text-white/80">
             <li>
-              <a href={`tel:+${c.phone}`} className="hover:text-white">
-                +{c.phone}
+              <a href={`tel:+${c.phone.replace(/\D/g, "")}`} className="hover:text-white">
+                {fmtPhone(c.phone)}
               </a>
             </li>
             <li>
