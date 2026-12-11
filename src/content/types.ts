@@ -69,8 +69,42 @@ export type Project = {
   targetDate?: string;
   cover?: MediaItem | null;
   stages: Stage[];
+  portfolio?: PortfolioSettings;
   updatedAt?: { seconds: number } | null;
   createdAt?: { seconds: number } | null;
+};
+
+/** How a project appears on the public portfolio. Only what's listed here is ever published. */
+export type PortfolioSettings = {
+  show: boolean;
+  /** Random public ID — never the project's secret document ID. */
+  id?: string;
+  /** Public place name, e.g. just the area — not the client's address. */
+  place?: string;
+  blurb?: string;
+  /** Let visitors open the full stage-by-stage record (only for projects without a PIN). */
+  openRecord?: boolean;
+};
+
+/** The public summary stored in portfolio/{id}. Anyone can read these. */
+export type PortfolioEntry = {
+  id: string;
+  title: string;
+  place: string;
+  buildingType: string;
+  builtUpArea?: string;
+  blurb?: string;
+  cover?: MediaItem | null;
+  highlights: MediaItem[];
+  stagesDone: number;
+  stagesTotal: number;
+  progress: number;
+  completed: boolean;
+  startDate?: string;
+  completedOn?: string;
+  /** Client-page token, present only when openRecord is on and there is no PIN. */
+  link?: string | null;
+  updatedAt?: { seconds: number } | null;
 };
 
 export type Company = {

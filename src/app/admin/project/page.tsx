@@ -10,6 +10,7 @@ import { progressOf } from "@/lib/format";
 import { isValidPin } from "@/lib/project-id";
 import { photoUrl } from "@/lib/media";
 import { Button, Card, Field, PageHeader, Text, useSaver } from "@/components/admin/ui";
+import PortfolioPanel from "@/components/admin/PortfolioPanel";
 import SharePanel from "@/components/admin/SharePanel";
 import StageEditor from "@/components/admin/StageEditor";
 
@@ -83,8 +84,8 @@ function Editor() {
   const save = () => {
     if (p.pin && !isValidPin(p.pin)) return run(async () => Promise.reject(new Error("The PIN must be 4 to 6 digits")));
     return run(async () => {
-      const newId = await saveProject(p);
-      const next = { ...p, id: newId };
+      const next = await saveProject(p);
+      const newId = next.id;
       setP(next);
       setSaved({ token: next.linkToken, pin: next.pin, json: JSON.stringify(next) });
       if (newId !== id) router.replace(`/admin/project/?id=${newId}`);
@@ -185,14 +186,16 @@ function Editor() {
           </div>
         </section>
 
+        <PortfolioPanel project={p} onChange={set} />
+
         <Card title="Delete project">
-          <p className="text-sm text-muted">Removes the project and its link for good. Photos on Cloudinary are kept.</p>
+          <p className="text-sm text-muted">Removes the project, its link and its portfolio card for good. Photos on Cloudinary are kept.</p>
           <Button
             kind="danger"
             onClick={() =>
               window.prompt(`Type DELETE to remove "${p.title}"`) === "DELETE" &&
               run(async () => {
-                await deleteProject(id);
+                await deleteProject(p);
                 router.replace("/admin/");
               }, "Project deleted")
             }

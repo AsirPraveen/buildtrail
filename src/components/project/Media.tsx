@@ -29,7 +29,7 @@ export function Photo({ m, sizes = "100vw", className = "", eager }: { m: MediaI
  * viewport, so a phone only downloads the clips the visitor actually scrolls to.
  * URL clips loop their `clip` range in the browser; Cloudinary clips arrive already trimmed.
  */
-export function Clip({ m, className = "", controls = false }: { m: MediaItem; className?: string; controls?: boolean }) {
+export function Clip({ m, className = "", controls = false, small = false }: { m: MediaItem; className?: string; controls?: boolean; small?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const reduced = useReducedMotion();
   const [src, setSrc] = useState<string | undefined>(undefined);
@@ -85,13 +85,20 @@ export function Clip({ m, className = "", controls = false }: { m: MediaItem; cl
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      {!controls && (
+      {small && (
+        <span className="pointer-events-none absolute bottom-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink/70 text-white" aria-hidden>
+          <svg viewBox="0 0 24 24" className="ml-0.5 h-2.5 w-2.5 fill-current">
+            <path d="M7 4.5v15l13-7.5z" />
+          </svg>
+        </span>
+      )}
+      {!controls && !small && (
         <span className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-ink/70 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-white">
           <span className={`h-1.5 w-1.5 rounded-full ${playing ? "bg-amber" : "bg-white/60"}`} />
           {range ? `${Math.round(range[1] - range[0])} s clip` : "Clip"}
         </span>
       )}
-      {reduced && !playing && !controls && (
+      {reduced && !playing && !controls && !small && (
         <button
           type="button"
           aria-label="Play clip"
@@ -111,6 +118,6 @@ export function Clip({ m, className = "", controls = false }: { m: MediaItem; cl
 }
 
 /** Either kind, filling its box. */
-export function MediaBox({ m, sizes, eager }: { m: MediaItem; sizes?: string; eager?: boolean }) {
-  return m.type === "video" ? <Clip m={m} /> : <Photo m={m} sizes={sizes} eager={eager} />;
+export function MediaBox({ m, sizes, eager, small }: { m: MediaItem; sizes?: string; eager?: boolean; small?: boolean }) {
+  return m.type === "video" ? <Clip m={m} small={small} /> : <Photo m={m} sizes={sizes} eager={eager} />;
 }

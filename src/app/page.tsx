@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
 import SectionDrawing from "@/components/project/SectionDrawing";
 import { demoCompany, demoProject } from "@/content/demo";
 import { progressOf } from "@/lib/format";
@@ -25,25 +26,7 @@ export default function Home() {
 
   return (
     <div className="min-h-svh">
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
-          <Link href="/" className="flex items-center gap-2 font-display text-lg font-extrabold tracking-tight">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
-              <rect x="2" y="2" width="20" height="20" rx="5" fill="var(--ink)" />
-              <path d="M6 17h12M7.5 17V11l4.5-3.5 4.5 3.5v6" stroke="var(--amber)" strokeWidth="2" fill="none" strokeLinejoin="round" />
-            </svg>
-            BuildTrail
-          </Link>
-          <nav className="flex items-center gap-2 text-sm">
-            <a href="#how" className="hidden px-3 py-2 text-ink-2 hover:text-ink sm:inline">
-              How it works
-            </a>
-            <Link href="/demo/" className="rounded-full bg-ink px-4 py-2 font-medium text-white hover:bg-ink-2">
-              View demo
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Hero */}
       <section className="grid-paper border-b border-line">
@@ -139,6 +122,9 @@ export default function Home() {
             <Link href="/demo/" className="rounded-full bg-amber px-6 py-3.5 text-center font-semibold text-ink hover:brightness-105">
               Open the demo project
             </Link>
+            <Link href="/portfolio/" className="text-center text-sm text-white/80 underline-offset-4 hover:text-white hover:underline">
+              See finished and ongoing projects
+            </Link>
             <a href={`https://wa.me/${demoCompany.phone}`} className="text-center text-sm text-white/70 hover:text-white">
               or talk to {demoCompany.name}
             </a>
@@ -152,6 +138,9 @@ export default function Home() {
             <span className="font-semibold text-ink">BuildTrail</span> · {demoCompany.name}
           </p>
           <p>Demo photos and clips: Pexels</p>
+          <Link href="/portfolio/" className="hover:text-ink">
+            Portfolio
+          </Link>
           <Link href="/admin/" className="hover:text-ink">
             Engineer sign-in
           </Link>

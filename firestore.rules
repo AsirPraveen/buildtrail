@@ -4,6 +4,7 @@ rules_version = '2';
 // - Anyone may read the company profile.
 // - A project can be opened only by its exact secret ID (the link, or a hash of link + PIN);
 //   listing projects is admin-only, so nobody can browse other clients' projects.
+// - Portfolio summaries are public; they hold only what the engineer chose to show.
 // - Only the engineer (admin) can create or change anything.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -16,6 +17,13 @@ service cloud.firestore {
     }
 
     match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Public summaries of the projects the engineer chose to show (no client name, PIN or link
+    // unless he allowed it). Built by the admin when a project is saved.
+    match /portfolio/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }

@@ -1,9 +1,10 @@
 "use client";
 
-import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
-import type { Company, Project } from "@/content/types";
+import { collection, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
+import type { Company, PortfolioEntry, Project } from "@/content/types";
 import { demoCompany } from "@/content/demo";
 import { getDb } from "./firebase";
+import { newPortfolioId, toPortfolioEntry } from "./portfolio";
 import { projectDocId } from "./project-id";
 
 // All Firestore access. Visitors can only fetch a project by its exact ID (see firestore.rules);
@@ -54,26 +55,41 @@ export async function getProject(id: string): Promise<Project | null> {
 }
 
 /**
- * Save a project. The document ID follows the link token and PIN, so changing either moves the
- * project to a new ID (old links stop working). Returns the ID it now lives under.
+ * Save a project, and publish or withdraw its portfolio summary in the same write.
+ * The document ID follows the link token and PIN, so changing either moves the project to a new
+ * ID (old links stop working). Returns the project as saved, with its new ID.
  */
-export async function saveProject(p: Project): Promise<string> {
+export async function saveProject(input: Project): Promise<Project> {
   const db = getDb();
+  const p: Project = input.portfolio?.show && !input.portfolio.id ? { ...input, portfolio: { ...input.portfolio, id: newPortfolioId() } } : input;
   const id = await projectDocId(p.linkToken, p.pin);
   const { id: oldId, ...data } = p;
-  const body = clean({ ...data, pin: p.pin || undefined, updatedAt: serverTimestamp(), createdAt: p.createdAt ?? serverTimestamp() });
-  if (oldId && oldId !== id) {
-    const batch = writeBatch(db);
-    batch.set(doc(db, "projects", id), body);
-    batch.delete(doc(db, "projects", oldId));
-    await batch.commit();
-  } else {
-    await setDoc(doc(db, "projects", id), body);
+  const batch = writeBatch(db);
+  batch.set(doc(db, "projects", id), clean({ ...data, pin: p.pin || undefined, updatedAt: serverTimestamp(), createdAt: p.createdAt ?? serverTimestamp() }));
+  if (oldId && oldId !== id) batch.delete(doc(db, "projects", oldId));
+  const pid = p.portfolio?.id;
+  if (pid) {
+    const ref = doc(db, "portfolio", pid);
+    if (p.portfolio?.show) batch.set(ref, clean({ ...toPortfolioEntry(p, pid), updatedAt: serverTimestamp() }));
+    else batch.delete(ref);
   }
-  return id;
+  await batch.commit();
+  return { ...p, id };
 }
 
-export const deleteProject = (id: string) => deleteDoc(doc(getDb(), "projects", id));
+export async function deleteProject(p: Project) {
+  const db = getDb();
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "projects", p.id));
+  if (p.portfolio?.id) batch.delete(doc(db, "portfolio", p.portfolio.id));
+  await batch.commit();
+}
+
+/** Public: every project the engineer chose to show, newest first. */
+export async function listPortfolio(): Promise<PortfolioEntry[]> {
+  const snap = await getDocs(query(collection(getDb(), "portfolio"), orderBy("updatedAt", "desc")));
+  return snap.docs.map((d) => ({ ...(d.data() as PortfolioEntry), id: d.id }));
+}
 
 export async function getCompany(): Promise<Company> {
   const snap = await getDoc(doc(getDb(), "settings", "company"));

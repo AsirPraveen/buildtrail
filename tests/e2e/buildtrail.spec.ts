@@ -86,7 +86,7 @@ test("admin: create a project, update a stage, add a PIN", async ({ page }) => {
   await page.getByRole("button", { name: "+ New project" }).click();
 
   await expect(page.getByText("Client link")).toBeVisible();
-  await page.getByLabel("Project name").fill("Selvam House");
+  await page.getByLabel("Project name", { exact: true }).fill("Selvam House");
   await page.getByLabel("Client", { exact: true }).fill("Mr. Selvam");
 
   // Open the Footing stage, record a reading and mark it done.
@@ -118,4 +118,54 @@ test("admin: create a project, update a stage, add a PIN", async ({ page }) => {
   expect(await read(`projects/${token}`)).toBeNull();
   expect((await read(`projects/${pinDocId(token, "2468")}`))?.title).toBe("Selvam House");
   await expect(page).toHaveURL(new RegExp(pinDocId(token, "2468")));
+});
+
+test("portfolio: shows a sample until projects are published", async ({ page }) => {
+  await page.goto("/portfolio/");
+  await expect(page.getByText("Sample project")).toBeVisible();
+  await page.getByRole("link", { name: "Open the build record →" }).click();
+  await expect(page).toHaveURL(/\/demo\/$/);
+});
+
+test("portfolio: the admin publishes a project without private details", async ({ page }) => {
+  await seed("projects/tok-folio-789", {
+    ...project("Lakshmi Nilayam", "tok-folio-789"),
+    location: "12, Gandhi Street, Peelamedu, Coimbatore",
+  });
+  await page.goto("/admin/project/?id=tok-folio-789");
+  await page.getByRole("button", { name: "Emulator: sign in as test admin" }).click();
+  await expect(page.getByText("Client link")).toBeVisible();
+
+  await page.getByRole("switch", { name: /Show on the public portfolio/ }).click();
+  // The place defaults to the area, not the street address.
+  await expect(page.getByLabel("Place shown publicly")).toHaveValue("Peelamedu, Coimbatore");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("All changes saved")).toBeVisible();
+
+  const [entry] = await list("portfolio");
+  expect(entry.title).toBe("Lakshmi Nilayam");
+  expect(entry.link).toBeNull();
+  const json = JSON.stringify(entry);
+  for (const secret of ["tok-folio-789", "Test Client", "Gandhi Street", "Checked before the pour"]) expect(json).not.toContain(secret);
+
+  // Visitors can read the portfolio but not change it.
+  expect(await anon("GET", "portfolio")).toBe(200);
+  expect(await anon("PATCH", `portfolio/${entry.id}`, { fields: { title: { stringValue: "Hacked" } } })).toBe(403);
+
+  const visitor = await page.context().browser()!.newPage();
+  await visitor.goto("/portfolio/");
+  await expect(visitor.getByRole("heading", { name: "Lakshmi Nilayam" })).toBeVisible();
+  await expect(visitor.getByText("Sample project")).toHaveCount(0);
+  await expect(visitor.getByRole("button", { name: "View photos from site" })).toBeVisible();
+
+  // Opening the full record publishes the link; hiding the project withdraws the card.
+  await page.getByRole("switch", { name: /Let visitors open the full/ }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("All changes saved")).toBeVisible();
+  expect((await list("portfolio"))[0].link).toBe("tok-folio-789");
+
+  await page.getByRole("switch", { name: /Show on the public portfolio/ }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("All changes saved")).toBeVisible();
+  expect(await list("portfolio")).toHaveLength(0);
 });

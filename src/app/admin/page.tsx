@@ -32,7 +32,7 @@ export default function Dashboard() {
 
   const create = (p: Project, msg: string) =>
     run(async () => {
-      const id = await saveProject(p);
+      const { id } = await saveProject(p);
       router.push(`/admin/project/?id=${id}`);
     }, msg);
 
@@ -74,7 +74,10 @@ export default function Dashboard() {
                     <p className="truncate font-display text-lg font-bold">{p.title}</p>
                     <p className="truncate text-sm text-muted">{[p.client, p.location].filter(Boolean).join(" · ") || "No client details yet"}</p>
                   </div>
-                  {p.pin && <span className="shrink-0 rounded-full bg-blueprint/10 px-2 py-0.5 text-xs text-blueprint">PIN</span>}
+                  <span className="flex shrink-0 gap-1">
+                    {p.portfolio?.show && <span className="rounded-full bg-amber/20 px-2 py-0.5 text-xs text-amber-ink">Portfolio</span>}
+                    {p.pin && <span className="rounded-full bg-blueprint/10 px-2 py-0.5 text-xs text-blueprint">PIN</span>}
+                  </span>
                 </div>
                 <div className="mt-4 h-2 overflow-hidden rounded-full bg-paper-2">
                   <div className="h-full rounded-full bg-amber" style={{ width: `${pct}%` }} />

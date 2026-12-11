@@ -7,6 +7,8 @@ from those measurements and lights up the part being read.
 
 - **Client page** `/p/?id=…` — live from Firestore, so whatever the engineer saves shows up at once.
   Optional PIN, share button, "Save PDF" (print stylesheet), WhatsApp question to the site team.
+- **Portfolio** `/portfolio/` — public cards for the projects the engineer chooses to show (area,
+  progress, highlights; never the client name, PIN or link unless he opens the full record).
 - **Demo** `/demo/` — a full sample project (G+1 house, 16 stages) built from local data.
 - **Admin** `/admin/` — Google sign-in. Projects list, project editor (details, stages from
   templates, measurements, photos/clips by upload or link, notes, reorder), client link with PIN,

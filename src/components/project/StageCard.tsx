@@ -94,7 +94,7 @@ export default function StageCard({ stage: s, index, onOpenMedia }: Props) {
                   aria-label={`Open ${m.type === "video" ? "clip" : "photo"}: ${m.caption ?? s.name}`}
                   className="relative aspect-[4/3] overflow-hidden rounded-lg bg-paper-2"
                 >
-                  <MediaBox m={m} sizes="(min-width:1024px) 210px, 33vw" />
+                  <MediaBox m={m} sizes="(min-width:1024px) 210px, 33vw" small />
                 </button>
               ))}
             </div>
